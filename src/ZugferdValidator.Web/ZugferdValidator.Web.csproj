@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>ZugferdValidator.Web</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="MudBlazor" Version="7.11.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ZugferdValidator.Domain\ZugferdValidator.Domain.csproj" />
+    <ProjectReference Include="..\ZugferdValidator.Infrastructure\ZugferdValidator.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

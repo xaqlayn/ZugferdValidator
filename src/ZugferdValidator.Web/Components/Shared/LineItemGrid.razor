@@ -1,0 +1,76 @@
+@using MudBlazor
+@using ZugferdValidator.Domain.Models
+
+<MudCard Elevation="1" Class="mt-4">
+    <MudCardHeader>
+        <MudText Typo="Typo.h6">
+            <MudIcon Icon="@Icons.Material.Filled.ListAlt" Class="mr-1" />
+            Line Items (@LineItems.Count)
+        </MudText>
+    </MudCardHeader>
+    <MudCardContent>
+        <MudTable Items="@LineItems" Dense="true" Hover="true" Striped="true" Bordered="true"
+                  RowClassFunc="@GetRowClass" Breakpoint="Breakpoint.Sm">
+            <HeaderContent>
+                <MudTh>Status</MudTh>
+                <MudTh>Line</MudTh>
+                <MudTh>Description</MudTh>
+                <MudTh Style="text-align:right">Qty</MudTh>
+                <MudTh>Unit</MudTh>
+                <MudTh Style="text-align:right">Unit Price</MudTh>
+                <MudTh Style="text-align:right">Net Amount</MudTh>
+                <MudTh Style="text-align:right">Tax %</MudTh>
+                <MudTh>Issues</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd>
+                    @if (context.IsValid)
+                    {
+                        <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" Size="Size.Small" />
+                    }
+                    else
+                    {
+                        <MudIcon Icon="@Icons.Material.Filled.Error" Color="Color.Error" Size="Size.Small" />
+                    }
+                </MudTd>
+                <MudTd>@context.LineId</MudTd>
+                <MudTd>
+                    <MudText Typo="Typo.body2" Style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                        @context.Description
+                    </MudText>
+                </MudTd>
+                <MudTd Style="text-align:right">@context.Quantity.ToString("N2")</MudTd>
+                <MudTd>@context.UnitCode</MudTd>
+                <MudTd Style="text-align:right">@context.UnitPrice.ToString("N2") @CurrencyCode</MudTd>
+                <MudTd Style="text-align:right">
+                    <strong>@context.NetAmount.ToString("N2") @CurrencyCode</strong>
+                </MudTd>
+                <MudTd Style="text-align:right">@context.TaxRatePercent.ToString("N1")%</MudTd>
+                <MudTd>
+                    @if (context.Issues.Count > 0)
+                    {
+                        <MudTooltip Text="@string.Join("\n", context.Issues.Select(i => i.Message))">
+                            <MudChip T="string" Size="Size.Small" Color="Color.Error" Variant="Variant.Outlined">
+                                @context.Issues.Count issue(s)
+                            </MudChip>
+                        </MudTooltip>
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.caption" Color="Color.Success">OK</MudText>
+                    }
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    </MudCardContent>
+</MudCard>
+
+@code {
+    [Parameter] public List<InvoiceLineItem> LineItems { get; set; } = new();
+    [Parameter] public string CurrencyCode { get; set; } = "EUR";
+
+    private string GetRowClass(InvoiceLineItem item, int index)
+    {
+        return item.IsValid ? "" : "mud-theme-error";
+    }
+}

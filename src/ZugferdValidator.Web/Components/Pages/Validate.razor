@@ -1,0 +1,169 @@
+@page "/validate"
+@using MudBlazor
+@using ZugferdValidator.Web.Services
+@inject InvoiceValidationService ValidationService
+@inject ISnackbar Snackbar
+
+<PageTitle>Validate Invoices — ZUGFeRD Validator</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4" Color="Color.Primary">
+    <MudIcon Icon="@Icons.Material.Filled.UploadFile" Class="mr-2" />
+    Validate Invoices
+</MudText>
+
+<MudPaper Elevation="2" Class="pa-6 mb-6" Style="border: 2px dashed var(--mud-palette-primary); border-radius: 12px;">
+    <MudFileUpload T="IReadOnlyList<IBrowserFile>" FilesChanged="HandleFilesChanged"
+                   Accept=".pdf,.xml" MaximumFileCount="20">
+        <ActivatorContent>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large"
+                       StartIcon="@Icons.Material.Filled.CloudUpload" id="upload-button">
+                Upload ZUGFeRD Invoices
+            </MudButton>
+        </ActivatorContent>
+    </MudFileUpload>
+    <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-2">
+        Accepts PDF (ZUGFeRD/Factur-X) and raw XML files • Max 20 files at once • Max 10 MB per file
+    </MudText>
+</MudPaper>
+
+@if (_isProcessing)
+{
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="mb-4" />
+    <MudText Typo="Typo.body1" Color="Color.Secondary">
+        Validating @_currentFile... (@_processedCount / @_totalFiles)
+    </MudText>
+}
+
+@if (_results.Count > 0)
+{
+    <MudText Typo="Typo.h5" Class="mb-3">Results</MudText>
+
+    <MudGrid>
+        @foreach (var result in _results)
+        {
+            <MudItem xs="12" sm="6" md="4">
+                <ValidationStatusCard Result="result" />
+            </MudItem>
+        }
+    </MudGrid>
+
+    @if (_selectedResult != null)
+    {
+        <MudDivider Class="my-6" />
+
+        <MudText Typo="Typo.h5" Class="mb-3">
+            Detail: @_selectedResult.FileName
+        </MudText>
+
+        @if (_selectedResult.ParsedInvoice != null)
+        {
+            <MudGrid>
+                <MudItem xs="12" md="6">
+                    <MudCard Elevation="1" Class="mb-4">
+                        <MudCardHeader>
+                            <MudText Typo="Typo.h6">Invoice Info</MudText>
+                        </MudCardHeader>
+                        <MudCardContent>
+                            <MudSimpleTable Dense="true" Hover="true">
+                                <tbody>
+                                    <tr><td><strong>Invoice #</strong></td><td>@_selectedResult.ParsedInvoice.InvoiceNumber</td></tr>
+                                    <tr><td><strong>Issue Date</strong></td><td>@_selectedResult.ParsedInvoice.IssueDate?.ToString("yyyy-MM-dd")</td></tr>
+                                    <tr><td><strong>Due Date</strong></td><td>@_selectedResult.ParsedInvoice.DueDate?.ToString("yyyy-MM-dd")</td></tr>
+                                    <tr><td><strong>Currency</strong></td><td>@_selectedResult.ParsedInvoice.CurrencyCode</td></tr>
+                                    <tr><td><strong>Seller</strong></td><td>@_selectedResult.ParsedInvoice.SellerName</td></tr>
+                                    <tr><td><strong>Buyer</strong></td><td>@_selectedResult.ParsedInvoice.BuyerName</td></tr>
+                                    <tr><td><strong>Grand Total</strong></td><td>@_selectedResult.ParsedInvoice.GrandTotalAmount.ToString("N2") @_selectedResult.ParsedInvoice.CurrencyCode</td></tr>
+                                </tbody>
+                            </MudSimpleTable>
+                        </MudCardContent>
+                    </MudCard>
+                </MudItem>
+                <MudItem xs="12" md="6">
+                    <IssueList Issues="_selectedResult.Issues" />
+                </MudItem>
+            </MudGrid>
+
+            @if (_selectedResult.ParsedInvoice.LineItems.Count > 0)
+            {
+                <LineItemGrid LineItems="_selectedResult.ParsedInvoice.LineItems"
+                              CurrencyCode="@_selectedResult.ParsedInvoice.CurrencyCode" />
+            }
+        }
+        else
+        {
+            <IssueList Issues="_selectedResult.Issues" />
+        }
+    }
+}
+
+@code {
+    private List<ValidationResult> _results = new();
+    private ValidationResult? _selectedResult;
+    private bool _isProcessing;
+    private string _currentFile = "";
+    private int _processedCount;
+    private int _totalFiles;
+
+    private async Task HandleFilesChanged(IReadOnlyList<IBrowserFile> files)
+    {
+        if (files.Count == 0) return;
+
+        _results.Clear();
+        _selectedResult = null;
+        _isProcessing = true;
+        _totalFiles = files.Count;
+        _processedCount = 0;
+
+        StateHasChanged();
+
+        foreach (var file in files)
+        {
+            _currentFile = file.Name;
+            _processedCount++;
+            StateHasChanged();
+
+            try
+            {
+                var extension = Path.GetExtension(file.Name).ToLowerInvariant();
+
+                if (extension == ".pdf")
+                {
+                    using var stream = file.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024); // 10 MB
+                    using var ms = new MemoryStream();
+                    await stream.CopyToAsync(ms);
+                    ms.Position = 0;
+
+                    var result = await ValidationService.ValidateAsync(ms, file.Name, file.Size);
+                    _results.Add(result);
+                }
+                else if (extension == ".xml")
+                {
+                    using var stream = file.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
+                    using var reader = new StreamReader(stream);
+                    var xml = await reader.ReadToEndAsync();
+
+                    var result = ValidationService.ValidateXml(xml, file.Name);
+                    _results.Add(result);
+                }
+                else
+                {
+                    Snackbar.Add($"Unsupported file type: {file.Name}", MudBlazor.Severity.Warning);
+                }
+            }
+            catch (Exception ex)
+            {
+                Snackbar.Add($"Error processing {file.Name}: {ex.Message}", MudBlazor.Severity.Error);
+            }
+        }
+
+        _isProcessing = false;
+        _selectedResult = _results.FirstOrDefault();
+
+        var validCount = _results.Count(r => r.IsValid);
+        var totalCount = _results.Count;
+        Snackbar.Add($"Validated {totalCount} invoice(s): {validCount} passed, {totalCount - validCount} failed",
+            validCount == totalCount ? MudBlazor.Severity.Success : MudBlazor.Severity.Warning);
+
+        StateHasChanged();
+    }
+}

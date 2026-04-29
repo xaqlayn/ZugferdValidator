@@ -1,0 +1,114 @@
+@page "/"
+@using MudBlazor
+@using ZugferdValidator.Web.Services
+@inject InvoiceValidationService ValidationService
+
+<PageTitle>Dashboard — ZUGFeRD Validator</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4" Color="Color.Primary">
+    <MudIcon Icon="@Icons.Material.Filled.Dashboard" Class="mr-2" />
+    Validation Dashboard
+</MudText>
+
+@if (ValidationService.Results.Count == 0)
+{
+    <MudAlert Severity="MudBlazor.Severity.Info" Variant="Variant.Outlined" Class="mb-4">
+        No invoices validated yet. Go to <MudLink Href="/validate">Validate</MudLink> to upload invoices.
+    </MudAlert>
+
+    <MudGrid>
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Elevation="2">
+                <MudCardContent Class="d-flex flex-column align-center pa-6">
+                    <MudIcon Icon="@Icons.Material.Filled.Receipt" Size="Size.Large" Color="Color.Primary" />
+                    <MudText Typo="Typo.h3" Class="mt-2">0</MudText>
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">Invoices Validated</MudText>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Elevation="2">
+                <MudCardContent Class="d-flex flex-column align-center pa-6">
+                    <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Size="Size.Large" Color="Color.Success" />
+                    <MudText Typo="Typo.h3" Class="mt-2">0</MudText>
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">Passed</MudText>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Elevation="2">
+                <MudCardContent Class="d-flex flex-column align-center pa-6">
+                    <MudIcon Icon="@Icons.Material.Filled.Cancel" Size="Size.Large" Color="Color.Error" />
+                    <MudText Typo="Typo.h3" Class="mt-2">0</MudText>
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">Failed</MudText>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Elevation="2">
+                <MudCardContent Class="d-flex flex-column align-center pa-6">
+                    <MudIcon Icon="@Icons.Material.Filled.Warning" Size="Size.Large" Color="Color.Warning" />
+                    <MudText Typo="Typo.h3" Class="mt-2">0</MudText>
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">Warnings</MudText>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+    </MudGrid>
+}
+else
+{
+    var totalInvoices = ValidationService.Results.Count;
+    var passed = ValidationService.Results.Count(r => r.IsValid);
+    var failed = totalInvoices - passed;
+    var totalWarnings = ValidationService.Results.Sum(r => r.WarningCount);
+
+    <MudGrid>
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Elevation="2">
+                <MudCardContent Class="d-flex flex-column align-center pa-6">
+                    <MudIcon Icon="@Icons.Material.Filled.Receipt" Size="Size.Large" Color="Color.Primary" />
+                    <MudText Typo="Typo.h3" Class="mt-2">@totalInvoices</MudText>
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">Invoices Validated</MudText>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Elevation="2" Style="border-left: 4px solid var(--mud-palette-success);">
+                <MudCardContent Class="d-flex flex-column align-center pa-6">
+                    <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Size="Size.Large" Color="Color.Success" />
+                    <MudText Typo="Typo.h3" Class="mt-2" Color="Color.Success">@passed</MudText>
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">Passed</MudText>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Elevation="2" Style="border-left: 4px solid var(--mud-palette-error);">
+                <MudCardContent Class="d-flex flex-column align-center pa-6">
+                    <MudIcon Icon="@Icons.Material.Filled.Cancel" Size="Size.Large" Color="Color.Error" />
+                    <MudText Typo="Typo.h3" Class="mt-2" Color="Color.Error">@failed</MudText>
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">Failed</MudText>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudCard Elevation="2" Style="border-left: 4px solid var(--mud-palette-warning);">
+                <MudCardContent Class="d-flex flex-column align-center pa-6">
+                    <MudIcon Icon="@Icons.Material.Filled.Warning" Size="Size.Large" Color="Color.Warning" />
+                    <MudText Typo="Typo.h3" Class="mt-2" Color="Color.Warning">@totalWarnings</MudText>
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">Warnings</MudText>
+                </MudCardContent>
+            </MudCard>
+        </MudItem>
+    </MudGrid>
+
+    <MudText Typo="Typo.h5" Class="mt-6 mb-3">Recent Validations</MudText>
+
+    <MudGrid>
+        @foreach (var result in ValidationService.Results.OrderByDescending(r => r.ValidatedAt))
+        {
+            <MudItem xs="12" sm="6" md="4">
+                <ValidationStatusCard Result="result" />
+            </MudItem>
+        }
+    </MudGrid>
+}

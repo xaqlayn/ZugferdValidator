@@ -1,0 +1,59 @@
+/* ZUGFeRD Validator — Custom Styles */
+
+:root {
+    --font-family: 'Inter', 'Segoe UI', -apple-system, sans-serif;
+}
+
+body {
+    font-family: var(--font-family);
+}
+
+/* Smooth hover effect on cards */
+.cursor-pointer {
+    cursor: pointer;
+}
+
+.cursor-pointer:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+}
+
+/* Error row highlighting in tables */
+.mud-theme-error {
+    background-color: rgba(239, 83, 80, 0.08) !important;
+}
+
+/* Code elements styling */
+code {
+    background-color: rgba(255, 255, 255, 0.06);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.85em;
+    font-family: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', monospace;
+}
+
+/* Upload area hover */
+.mud-file-upload:hover {
+    border-color: var(--mud-palette-primary) !important;
+}
+
+/* Smooth transitions */
+.mud-card,
+.mud-chip,
+.mud-button {
+    transition: all 0.15s ease;
+}
+
+/* Gap utility (MudBlazor v7 might not have this) */
+.gap-2 {
+    gap: 8px;
+}
+
+/* Scrollable code blocks */
+pre {
+    max-height: 300px;
+    overflow-y: auto;
+    background-color: rgba(0, 0, 0, 0.2);
+    padding: 12px;
+    border-radius: 8px;
+}

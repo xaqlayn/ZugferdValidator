@@ -1,0 +1,73 @@
+@using MudBlazor
+@using ZugferdValidator.Domain.Models
+
+<MudCard Elevation="1" Class="mb-4">
+    <MudCardHeader>
+        <MudText Typo="Typo.h6">
+            <MudIcon Icon="@Icons.Material.Filled.BugReport" Class="mr-1" />
+            Validation Issues (@Issues.Count)
+        </MudText>
+    </MudCardHeader>
+    <MudCardContent>
+        @if (Issues.Count == 0)
+        {
+            <MudAlert Severity="MudBlazor.Severity.Success" Variant="Variant.Outlined">
+                No issues found — invoice is fully compliant!
+            </MudAlert>
+        }
+        else
+        {
+            <MudTable Items="@Issues" Dense="true" Hover="true" Striped="true" Bordered="true"
+                      RowClassFunc="@GetRowClass" Breakpoint="Breakpoint.Sm">
+                <HeaderContent>
+                    <MudTh>Severity</MudTh>
+                    <MudTh>Rule</MudTh>
+                    <MudTh>Message</MudTh>
+                    <MudTh>Field</MudTh>
+                    <MudTh>Expected</MudTh>
+                    <MudTh>Actual</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>
+                        @switch (context.Severity)
+                        {
+                            case ValidationSeverity.Error:
+                                <MudChip T="string" Size="Size.Small" Color="Color.Error" Variant="Variant.Filled">Error</MudChip>
+                                break;
+                            case ValidationSeverity.Warning:
+                                <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Filled">Warning</MudChip>
+                                break;
+                            case ValidationSeverity.Info:
+                                <MudChip T="string" Size="Size.Small" Color="Color.Info" Variant="Variant.Filled">Info</MudChip>
+                                break;
+                        }
+                    </MudTd>
+                    <MudTd>
+                        <MudText Typo="Typo.body2"><code>@context.RuleId</code></MudText>
+                    </MudTd>
+                    <MudTd>@context.Message</MudTd>
+                    <MudTd>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">@(context.Field ?? "—")</MudText>
+                    </MudTd>
+                    <MudTd>
+                        <MudText Typo="Typo.caption">@(context.ExpectedValue ?? "—")</MudText>
+                    </MudTd>
+                    <MudTd>
+                        <MudText Typo="Typo.caption" Color="@(context.Severity == ValidationSeverity.Error ? Color.Error : Color.Default)">
+                            @(context.ActualValue ?? "—")
+                        </MudText>
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+        }
+    </MudCardContent>
+</MudCard>
+
+@code {
+    [Parameter] public List<ValidationIssue> Issues { get; set; } = new();
+
+    private string GetRowClass(ValidationIssue issue, int index)
+    {
+        return issue.Severity == ValidationSeverity.Error ? "mud-theme-error" : "";
+    }
+}
